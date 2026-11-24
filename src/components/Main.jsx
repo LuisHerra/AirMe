@@ -25,7 +25,15 @@ export default function Main({ channel, active, setActive, refreshChannel, onLea
   const group = groups.find((g) => g.id === active) || null;
 
   const [tab, setTab] = useState('air'); // air | vault
-  const [qrOpen, setQrOpen] = useState(!account && channel.devices.length < 2);
+  // QR automático: solo sin Koko Account, con un único dispositivo y la primera vez en este navegador.
+  const [qrOpen, setQrOpen] = useState(() => {
+    if (account || channel.devices.length > 1) return false;
+    try {
+      if (localStorage.getItem('airme.qrAutoShown')) return false;
+      localStorage.setItem('airme.qrAutoShown', '1');
+    } catch {}
+    return true;
+  });
   const [groupSheet, setGroupSheet] = useState(null); // null | { mode: 'create' } | { mode: 'manage', id }
   const [saved, setSaved] = useState([]);
   const [dragging, setDragging] = useState(false);

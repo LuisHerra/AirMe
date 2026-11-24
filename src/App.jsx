@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { api, session } from './lib/api.js';
-import { getSession } from './lib/account.js';
+import { getSession, signOut } from './lib/account.js';
 import Pairing from './components/Pairing.jsx';
 import Main from './components/Main.jsx';
 import Aurora from './components/Aurora.jsx';
@@ -20,21 +20,27 @@ export default function App() {
   const [invite, setInvite] = useState(null); // { token, name, members } pendiente de login
   const [notice, setNotice] = useState(null);
 
+  /**
+   * Refresca el canal. Un fallo puntual (red, servidor) NO saca de la app: se conserva lo que hay.
+   * Solo un 401 (token de dispositivo inválido) obliga a recuperar la sesión.
+   */
   const loadChannel = useCallback(async () => {
     try {
       const me = await api.me();
       setChannel(me);
       setPhase('ready');
       return me;
-    } catch {
-      setPhase('pair');
+    } catch (e) {
+      if (e.status === 401) await recoverRef.current();
+      else setPhase((p) => (p === 'boot' ? 'offline' : p));
       return null;
     }
   }, []);
 
   /** Arranque: sesión de Koko Account ↔ token de dispositivo, y la invitación pendiente. */
+  // Con Koko Account nunca se muestra la pantalla de enlace: si algo falla, se reintenta.
   const boot = useCallback(async () => {
-    const auth = await getSession();
+    let auth = await getSession();
     let me = session.token ? await api.me().catch(() => null) : null;
 
     if (auth) {
@@ -45,7 +51,16 @@ export default function App() {
           if (r.merged) setNotice(`${r.merged} elemento(s) pasados a tu canal personal`);
           me = await api.me();
         } catch (e) {
-          setNotice(e.message);
+          if (e.status === 401) {
+            // La sesión de Koko Account ya no es válida: se cierra y toca volver a entrar.
+            await signOut();
+            auth = null;
+            setNotice('Tu sesión de Koko Account ha caducado. Vuelve a entrar.');
+          } else if (!me) {
+            // Sin conexión o error del servidor: con cuenta no se cae a la pantalla de enlace.
+            setPhase('offline');
+            return;
+          } else setNotice(e.message);
         }
       }
     } else if (me?.account) {
@@ -74,8 +89,16 @@ export default function App() {
     }
 
     if (me) { setChannel(me); setPhase('ready'); }
+    else if (auth || (session.token && !navigator.onLine)) setPhase('offline');
     else setPhase('pair');
   }, []);
+
+  // Token inválido: con cuenta se vuelve a vincular solo; sin cuenta, toca enlazar de nuevo.
+  const recoverRef = useRef(null);
+  recoverRef.current = async () => {
+    if (await getSession()) { setPhase('boot'); await boot(); }
+    else { setChannel(null); setActive(null); setPhase('pair'); }
+  };
 
   useEffect(() => {
     const url = new URL(location.href);
@@ -96,7 +119,18 @@ export default function App() {
     })();
   }, [boot]);
 
-  const onLeave = () => { setChannel(null); setActive(null); setPhase('pair'); };
+  // Al salir (o si el servidor ya no reconoce el dispositivo): si sigue la sesión de Koko Account,
+  // se vuelve a entrar directamente en el canal personal en lugar de mostrar el enlace.
+  const onLeave = () => recoverRef.current();
+
+  // Al volver la conexión, si estábamos reconectando, reintentar solo.
+  useEffect(() => {
+    if (phase !== 'offline') return;
+    const retry = () => { setPhase('boot'); boot(); };
+    addEventListener('online', retry);
+    const t = setTimeout(retry, 8000);
+    return () => { removeEventListener('online', retry); clearTimeout(t); };
+  }, [phase, boot]);
 
   // Si el grupo activo desaparece (lo dejaste o lo borraron), volver al canal propio.
   useEffect(() => {
@@ -110,6 +144,14 @@ export default function App() {
         {phase === 'boot' && (
           <motion.div key="boot" className="boot" exit={{ opacity: 0 }}>
             <span className="boot-dot" />
+          </motion.div>
+        )}
+        {phase === 'offline' && (
+          <motion.div key="offline" className="boot offline" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <span className="boot-dot" />
+            <p>Reconectando…</p>
+            <span className="muted small">Comprueba tu conexión.</span>
+            <button className="btn" onClick={() => { setPhase('boot'); boot(); }}>Reintentar</button>
           </motion.div>
         )}
         {phase === 'pair' && (
