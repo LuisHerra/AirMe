@@ -133,7 +133,7 @@ export default function Main({ channel, active, setActive, refreshChannel, onLea
           </button>
         ) : (
           <a className="channel channel-add" href={loginUrl()}>
-            <LogIn size={15} /> <span className="channel-name">Grupos con Koko Account</span>
+            <LogIn size={15} /> <span className="channel-name channel-name-long">Grupos con Koko Account</span><span className="channel-name channel-name-short">Grupos</span>
           </a>
         )}
       </div>
