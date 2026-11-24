@@ -52,6 +52,24 @@ export async function copyImage(blob) {
   } catch { return false; }
 }
 
+/**
+ * Abre un archivo guardado EN ESTE DISPOSITIVO (blob de IndexedDB) en una pestaña nueva:
+ * el navegador lo muestra con su visor (imagen, PDF o texto). Sin red: no sale del dispositivo.
+ */
+export function openBlob(blob, name) {
+  const typed = blob.type ? blob : new Blob([blob], { type: name?.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream' });
+  const url = URL.createObjectURL(typed);
+  const win = window.open(url, '_blank');
+  if (!win) {
+    // Plan B (p. ej. app instalada en iOS, que bloquea window.open): enlace con target _blank.
+    Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' }).click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Texto guardado → se abre como documento de texto plano. */
+export const openText = (text) => openBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'airme.txt');
+
 export function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: name || 'airme' });

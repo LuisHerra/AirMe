@@ -4,7 +4,8 @@ import { Copy, Check, ExternalLink, Download, Trash2, Pin, Flame, EyeOff, Eye, F
 import { api } from '../lib/api.js';
 import { vault } from '../lib/vault.js';
 import { useNow } from '../lib/useItems.js';
-import { analyze, LABELS, copyText, copyImage, downloadBlob, formatBytes, formatRemaining } from '../lib/smart.js';
+import { useObjectUrl } from '../lib/useObjectUrl.js';
+import { analyze, LABELS, copyText, copyImage, downloadBlob, openBlob, formatBytes, formatRemaining } from '../lib/smart.js';
 import { useToast } from './Toast.jsx';
 
 export const evaporate = {
@@ -46,8 +47,7 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
     return () => { alive = false; };
   }, [autoLoadFile, item.id]);
 
-  const preview = useMemo(() => (blob && item.kind === 'image' ? URL.createObjectURL(blob) : null), [blob, item.kind]);
-  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
+  const preview = useObjectUrl(item.kind === 'image' ? blob : null);
 
   const reveal = async () => {
     setBusy(true);
@@ -157,7 +157,7 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
             </button>
           )}
           {item.kind === 'pdf' && blob && (
-            <button className="btn" onClick={() => window.open(URL.createObjectURL(blob), '_blank', 'noopener')}><ExternalLink size={15} /> Ver</button>
+            <button className="btn" onClick={() => openBlob(blob, item.file?.name)}><ExternalLink size={15} /> Abrir</button>
           )}
           <span className="spacer" />
           <button className="icon-btn" onClick={save} title="Guardar en este dispositivo" aria-label="Guardar"><Pin size={16} /></button>
