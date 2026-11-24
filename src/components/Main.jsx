@@ -121,7 +121,7 @@ export default function Main({ channel, active, setActive, refreshChannel, onLea
           return (
             <button key={c.id || 'own'} role="tab" aria-selected={on} className={`channel ${on ? 'on' : ''}`} onClick={() => setActive(c.id)}>
               {on && <motion.span layoutId="channel-pill" className="channel-pill" />}
-              <Icon size={15} />
+              {c.id && <Icon size={15} />}
               <span className="channel-name">{c.name}</span>
               {c.members > 1 && <span className="channel-meta">{c.members}</span>}
             </button>
