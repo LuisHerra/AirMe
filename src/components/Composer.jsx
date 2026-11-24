@@ -9,9 +9,19 @@ const TTLS = [[600, '10 min'], [3600, '1 h'], [86400, '24 h']];
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,application/pdf';
 const MAX = 15 * 1024 * 1024;
 
+/** "Compartir con airMe" (share_target del manifest): llega como ?title=&text=&url= y se precarga aquí. */
+function takeShared() {
+  const url = new URL(location.href);
+  const parts = ['title', 'text', 'url'].map((k) => url.searchParams.get(k)).filter(Boolean);
+  if (!parts.length) return '';
+  ['title', 'text', 'url', 'source'].forEach((k) => url.searchParams.delete(k));
+  history.replaceState(null, '', url);
+  return [...new Set(parts)].join('\n');
+}
+
 export default function Composer({ channelId, target, onSent, dropped, clearDropped }) {
   const toast = useToast();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(takeShared);
   const [files, setFiles] = useState([]);
   const [ttl, setTtl] = useState(3600);
   const [burn, setBurn] = useState(false);

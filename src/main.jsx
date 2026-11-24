@@ -4,6 +4,11 @@ import { MotionConfig } from 'motion/react';
 import App from './App.jsx';
 import './styles.css';
 
+// Service worker (solo en producción): necesario para instalar airMe como app.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  addEventListener('load', () => navigator.serviceWorker.register('/airme/sw.js', { scope: '/airme/' }).catch(() => {}));
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* reducedMotion="user": respeta prefers-reduced-motion en todas las animaciones */}
