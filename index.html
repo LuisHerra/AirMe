@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#f5f6fa" />
+    <!-- Aplica el tema antes de pintar para evitar el parpadeo -->
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem('airme.theme.v2')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+    <meta name="description" content="airMe — mándate texto, imágenes y PDF del móvil al ordenador. Todo caduca." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="/airme/brand/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/airme/brand/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/airme/brand/apple-touch-icon.png" />
+    <link rel="preload" as="image" href="/airme/brand/logo.webp" type="image/webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <title>airMe</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
