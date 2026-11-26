@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
+import { cache, cachedItems, itemsKey } from './cache.js';
 
 const POLL_MS = 3000;
 
@@ -8,8 +9,9 @@ const POLL_MS = 3000;
  * Polling solo con la pestaña visible; refresco inmediato al volver o al cambiar de canal.
  */
 export function useItems(channel, { onUnauthorized, onNewFromOther }) {
-  const [items, setItems] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  // Se arranca con lo último conocido de este canal (caché local) y se revalida enseguida.
+  const [items, setItems] = useState(() => cachedItems(channel) || []);
+  const [loaded, setLoaded] = useState(() => cachedItems(channel) !== null);
   const known = useRef(null);
   // Items consumidos ("al leer") que ya no están en el servidor pero el usuario aún está viendo.
   const held = useRef(new Map());
@@ -28,6 +30,7 @@ export function useItems(channel, { onUnauthorized, onNewFromOther }) {
         if (fresh.length) cb.current.onNewFromOther?.(fresh);
       }
       known.current = new Set(next.map((i) => i.id));
+      cache.set(itemsKey(ch), next);
       const kept = [...held.current.values()].filter((h) => !known.current.has(h.id));
       setItems([...next, ...kept].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
       setLoaded(true);
@@ -41,8 +44,9 @@ export function useItems(channel, { onUnauthorized, onNewFromOther }) {
     current.current = channel;
     known.current = null;
     held.current = new Map();
-    setItems([]);
-    setLoaded(false);
+    const cached = cachedItems(channel);
+    setItems(cached || []);
+    setLoaded(cached !== null);
     refresh();
   }, [channel, refresh]);
 
@@ -74,6 +78,9 @@ export function useItems(channel, { onUnauthorized, onNewFromOther }) {
   }, []);
   const drop = useCallback((id) => {
     held.current.delete(id);
+    const key = itemsKey(current.current);
+    const list = cache.get(key);
+    if (Array.isArray(list)) cache.set(key, list.filter((i) => i.id !== id));
     setItems((l) => l.filter((i) => i.id !== id));
   }, []);
   const hold = useCallback((item) => held.current.set(item.id, item), []);
