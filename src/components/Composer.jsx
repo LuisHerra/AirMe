@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUp, Paperclip, Flame, EyeOff, X, Loader2, FileText } from 'lucide-react';
+import { ArrowUp, Paperclip, Flame, EyeOff, X, Loader2, FileText, Cloud } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { looksSensitive, formatBytes } from '../lib/smart.js';
+import * as drive from '../lib/drive.js';
 import { useToast } from './Toast.jsx';
 
 const TTLS = [[600, '10 min'], [3600, '1 h'], [86400, '24 h']];
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,application/pdf';
 const MAX = 15 * 1024 * 1024;
+const DRIVE_MAX = 5 * 1024 ** 3;   // por Drive: hasta 5 GB, cualquier tipo de archivo
 
 /** "Compartir con airMe" (share_target del manifest): llega como ?title=&text=&url= y se precarga aquí. */
 function takeShared() {
@@ -20,6 +22,8 @@ function takeShared() {
 }
 
 export default function Composer({ channelId, target, onSent, dropped, clearDropped }) {
+  // Archivo grande u otro tipo → se sube a TU Drive y se manda el enlace (el envío normal sigue igual).
+  const viaDrive = (f) => !ACCEPT.split(',').includes(f.type) || f.size > MAX;
   const toast = useToast();
   const [text, setText] = useState(takeShared);
   const [files, setFiles] = useState([]);
@@ -34,8 +38,12 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
   const addFiles = (list) => {
     const ok = [];
     for (const f of list) {
-      if (!ACCEPT.split(',').includes(f.type)) { toast(`${f.name}: solo imágenes y PDF`, 'error'); continue; }
-      if (f.size > MAX) { toast(`${f.name}: máximo 15 MB`, 'error'); continue; }
+      if (viaDrive(f)) {
+        if (!drive.driveDisponible) {
+          toast(`${f.name}: ${ACCEPT.split(',').includes(f.type) ? 'máximo 15 MB' : 'solo imágenes y PDF'}`, 'error'); continue;
+        }
+        if (f.size > DRIVE_MAX) { toast(`${f.name}: máximo 5 GB`, 'error'); continue; }
+      }
       ok.push(f);
     }
     if (ok.length) setFiles((cur) => [...cur, ...ok].slice(0, 6));
@@ -56,9 +64,18 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
     const opts = { ttl, burnAfterRead: burn, sensitive, channelId: channelId || undefined };
     setProgress(0);
     try {
+      const pasos = files.length + (text.trim() ? 1 : 0);
       for (let i = 0; i < files.length; i++) {
-        const item = await api.sendFile(files[i], opts, (p) => setProgress((i + p) / (files.length + (text.trim() ? 1 : 0))));
-        onSent(item);
+        const f = files[i], avance = (p) => setProgress((i + p) / pasos);
+        if (f.driveDoc || viaDrive(f)) {
+          // Por Drive: el archivo vive en tu Drive; airMe solo lleva el enlace (que caduca como todo lo demás)
+          const subido = f.driveDoc ? f.driveDoc : await drive.subir(f, f.name, avance);
+          if (channelId) await drive.enlacePublico(subido.id);       // en un grupo, el resto tiene que poder abrirlo
+          const { item } = await api.sendText(drive.mensajeEnlace({ ...subido, size: subido.size ?? f.size }), opts);
+          onSent({ ...item, text: item.burnAfterRead || item.sensitive ? null : item.text });
+        } else {
+          onSent(await api.sendFile(f, opts, avance));
+        }
       }
       if (text.trim()) {
         const { item } = await api.sendText(text, opts);
@@ -73,6 +90,23 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
     }
   };
 
+  // «Desde Drive»: lo pequeño se baja y se manda como siempre; lo grande u otros tipos, como enlace de Drive
+  const [eligiendo, setEligiendo] = useState(false);
+  const desdeDrive = async () => {
+    setEligiendo(true);
+    try {
+      const docs = await drive.elegir();
+      for (const d of docs) {
+        if (ACCEPT.split(',').includes(d.mimeType) && d.sizeBytes && d.sizeBytes <= MAX) addFiles([await drive.descargar(d)]);
+        else {
+          const meta = await drive.info(d.id);
+          setFiles((cur) => [...cur, { name: d.name, type: d.mimeType, size: Number(meta.size) || d.sizeBytes, driveDoc: meta }].slice(0, 6));
+        }
+      }
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setEligiendo(false); }
+  };
+
   const onKey = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); }
   };
@@ -84,9 +118,9 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
           {files.length > 0 && (
             <motion.div className="chips" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
               {files.map((f, i) => (
-                <motion.span layout key={f.name + i} className="file-chip" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                  {f.type.startsWith('image/') ? <img src={URL.createObjectURL(f)} alt="" /> : <FileText size={16} />}
-                  <span>{f.name}<small>{formatBytes(f.size)}</small></span>
+                <motion.span layout key={f.name + i} className={`file-chip ${f.driveDoc || viaDrive(f) ? 'via-drive' : ''}`} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                  {f.driveDoc ? <Cloud size={16} /> : f.type?.startsWith('image/') && !viaDrive(f) ? <img src={URL.createObjectURL(f)} alt="" /> : <FileText size={16} />}
+                  <span>{f.name}<small>{formatBytes(f.size)}{f.driveDoc || viaDrive(f) ? ' · por Drive' : ''}</small></span>
                   <button onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label="Quitar"><X size={13} /></button>
                 </motion.span>
               ))}
@@ -98,7 +132,12 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
           <button className="icon-btn" onClick={() => inputRef.current.click()} aria-label="Adjuntar imagen o PDF" title="Imagen o PDF">
             <Paperclip size={18} />
           </button>
-          <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />
+          {drive.pickerDisponible && (
+            <button className="icon-btn" onClick={desdeDrive} disabled={eligiendo} aria-label="Mandar desde Google Drive" title="Desde Google Drive">
+              {eligiendo ? <Loader2 className="spin" size={18} /> : <Cloud size={18} />}
+            </button>
+          )}
+          <input ref={inputRef} type="file" accept={drive.driveDisponible ? undefined : ACCEPT} multiple hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />
           <textarea
             ref={areaRef}
             className={`composer-input ${sensitive ? 'masked' : ''}`}

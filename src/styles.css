@@ -793,3 +793,9 @@ svg.lucide-log-out.tap, svg.lucide-arrow-right.tap, svg.lucide-external-link.tap
 .autorizar-lista svg { flex: none; color: var(--accent); margin-top: 1px; }
 .autorizar-botones { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
 .autorizar-app-logo { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(255, 110, 120, .35)); }
+
+/* Google Drive (del usuario): archivos que viajan como enlace */
+.file-chip.via-drive { border-color: rgba(26, 115, 232, 0.35); }
+.file-chip.via-drive > svg { color: #1a73e8; }
+.item-drive > svg { color: #1a73e8; }
+.toast a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

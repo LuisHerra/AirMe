@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { Copy, Check, ExternalLink, Download, Trash2, Pin, Flame, EyeOff, Eye, FileText, Loader2, KeyRound, Terminal, Link2, X } from 'lucide-react';
+import { Copy, Check, ExternalLink, Download, Trash2, Pin, Flame, EyeOff, Eye, FileText, Loader2, KeyRound, Terminal, Link2, X, Cloud, CloudUpload } from 'lucide-react';
 import { api } from '../lib/api.js';
+import * as drive from '../lib/drive.js';
 import { vault } from '../lib/vault.js';
 import { useNow } from '../lib/useItems.js';
 import { useObjectUrl } from '../lib/useObjectUrl.js';
@@ -85,13 +86,30 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
     toast('Guardado en este dispositivo', 'accent');
   };
 
+  // Guardar en TU Google Drive (carpeta «airMe»): lo que aquí caduca, allí se queda
+  const [subiendo, setSubiendo] = useState(false);
+  const guardarDrive = async () => {
+    setSubiendo(true);
+    try {
+      const fecha = new Date(item.createdAt).toISOString().slice(0, 16).replace('T', ' ').replace(':', '.');
+      const archivo = item.kind === 'text'
+        ? new Blob([text], { type: 'text/plain;charset=utf-8' })
+        : blob;
+      const nombre = item.kind === 'text' ? `airMe ${fecha}.txt` : item.file?.name || `airMe ${fecha}`;
+      const f = await drive.subir(archivo, nombre);
+      toast(<>Guardado en tu Drive · <a href={f.webViewLink} target="_blank" rel="noopener noreferrer">Abrir</a></>, 'accent');
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setSubiendo(false); }
+  };
+
   const remove = async (silent) => {
     onGone(item.id);
     if (!consumed) await api.remove(item.id).catch(() => {});
     if (!silent) toast('Borrado', 'info');
   };
 
-  const SmartIcon = smart && KIND_ICON[smart.type];
+  const enlaceDrive = item.kind === 'text' ? drive.leerEnlace(text) : null;
+  const SmartIcon = enlaceDrive ? Cloud : smart && KIND_ICON[smart.type];
   const label = item.kind === 'text' ? LABELS[smart?.type || 'text'] : LABELS[item.kind];
   const hasContent = item.kind === 'text' ? text != null : blob != null;
 
@@ -123,6 +141,11 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
           {busy ? <Loader2 className="spin" size={16} /> : <Eye size={16} />}
           {item.burnAfterRead && !item.fromSelf ? 'Toca para abrir · se autodestruye' : 'Toca para ver'}
         </button>
+      ) : enlaceDrive ? (
+        <div className="item-file item-drive">
+          <Cloud size={28} />
+          <div><strong>{enlaceDrive.nombre}</strong><span>{enlaceDrive.tam} · en Google Drive</span></div>
+        </div>
       ) : item.kind === 'text' ? (
         <div
           className={`item-text ${smart?.type === 'otp' ? 'otp' : ''} ${['env', 'command'].includes(smart?.type) ? 'mono' : ''} ${blurred ? 'blurred' : ''}`}
@@ -143,10 +166,12 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
 
       {hasContent && (
         <footer className="item-actions">
-          {smart?.type === 'link' && (
+          {enlaceDrive ? (
+            <a className="btn btn-primary" href={enlaceDrive.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Abrir en Drive</a>
+          ) : smart?.type === 'link' && (
             <a className="btn btn-primary" href={smart.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Abrir</a>
           )}
-          {(item.kind === 'text' || item.kind === 'image') && (
+          {(item.kind === 'text' || item.kind === 'image') && !enlaceDrive && (
             <button className={`btn ${smart?.type === 'link' ? '' : 'btn-primary'}`} onClick={copy}>
               {copied ? <Check size={15} /> : <Copy size={15} />} {smart?.type === 'otp' ? 'Copiar código' : 'Copiar'}
             </button>
@@ -160,6 +185,11 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
             <button className="btn" onClick={() => openBlob(blob, item.file?.name)}><ExternalLink size={15} /> Abrir</button>
           )}
           <span className="spacer" />
+          {drive.driveDisponible && !enlaceDrive && (
+            <button className="icon-btn" onClick={guardarDrive} disabled={subiendo} title="Guardar en tu Google Drive" aria-label="Guardar en Drive">
+              {subiendo ? <Loader2 className="spin" size={16} /> : <CloudUpload size={16} />}
+            </button>
+          )}
           <button className="icon-btn" onClick={save} title="Guardar en este dispositivo" aria-label="Guardar"><Pin size={16} /></button>
           {item.canDelete !== false && !consumed && (
             <button className="icon-btn danger" onClick={() => remove()} title="Borrar ya" aria-label="Borrar"><Trash2 size={16} /></button>
