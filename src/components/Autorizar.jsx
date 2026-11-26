@@ -13,7 +13,7 @@ import Aurora from './Aurora.jsx';
  *    (POST /account/link, la API de siempre) y su token se entrega SOLO a 127.0.0.1:<puerto> con un POST.
  */
 const APPS = {
-  kroma: { nombre: 'Kroma', desc: 'Estudio de vídeo con IA', permiso: 'Ver las fotos que te mandas a airMe para recortarlas' },
+  kroma: { nombre: 'Kroma', logo: `${import.meta.env.BASE_URL}brand/kroma.webp`, desc: 'Estudio de vídeo con IA', permiso: 'Ver las fotos que te mandas a airMe para recortarlas' },
 };
 
 export function leerPeticion() {
@@ -63,7 +63,8 @@ export default function Autorizar({ peticion }) {
       <Aurora />
       <motion.main className="pairing autorizar" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <div className="autorizar-logos">
-          <span className="autorizar-app">{app.nombre[0]}</span>
+          {app.logo ? <img className="autorizar-app-logo" src={app.logo} alt={app.nombre} width="56" height="56" />
+            : <span className="autorizar-app">{app.nombre[0]}</span>}
           <span className="autorizar-enlace" aria-hidden="true"><ArrowRight size={16} /></span>
           <Logo size={44} />
         </div>

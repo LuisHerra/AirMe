@@ -792,3 +792,4 @@ svg.lucide-log-out.tap, svg.lucide-arrow-right.tap, svg.lucide-external-link.tap
 .autorizar-lista li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface, transparent); }
 .autorizar-lista svg { flex: none; color: var(--accent); margin-top: 1px; }
 .autorizar-botones { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
+.autorizar-app-logo { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 8px 20px rgba(255, 110, 120, .35)); }
