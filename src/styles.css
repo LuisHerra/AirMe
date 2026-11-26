@@ -781,3 +781,14 @@ svg.lucide-log-out.tap, svg.lucide-arrow-right.tap, svg.lucide-external-link.tap
 .item-media-btn img { transition: transform 0.5s var(--ease-out); }
 .item-media-btn:hover img { transform: scale(1.02); }
 .item.vault .item-from { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Autorizar apps de escritorio del entorno Koko (?autorizar=kroma) */
+.autorizar { max-width: 460px; text-align: center; }
+.autorizar-logos { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 8px; }
+.autorizar-app { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #160810;
+  background: linear-gradient(135deg, #ffd23f, #ff7a3c 45%, #ff4fb0); box-shadow: 0 8px 26px rgba(255, 110, 120, .35); }
+.autorizar-enlace { color: var(--muted); }
+.autorizar-lista { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; text-align: left; }
+.autorizar-lista li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface, transparent); }
+.autorizar-lista svg { flex: none; color: var(--accent); margin-top: 1px; }
+.autorizar-botones { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
