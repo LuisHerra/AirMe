@@ -138,7 +138,10 @@ export async function elegir({ mimeTypes, multiple = true } = {}) {
   await cargar('https://apis.google.com/js/api.js');
   await new Promise((ok) => gapi.load('picker', ok));
   return new Promise((ok) => {
+    // Móvil: selector a pantalla completa, en lista y sin el menú lateral (el de Google está pensado para escritorio)
+    const movil = matchMedia('(max-width: 700px)').matches;
     const vista = new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false);
+    if (movil) vista.setMode(google.picker.DocsViewMode.LIST);
     if (mimeTypes) vista.setMimeTypes(mimeTypes);
     const b = new google.picker.PickerBuilder()
       .addView(vista)
@@ -147,12 +150,15 @@ export async function elegir({ mimeTypes, multiple = true } = {}) {
       .setLocale('es')
       .setTitle('Elige qué mandar con airMe')
       .setCallback((d) => {
+        if (d.action !== 'loaded') document.documentElement.classList.remove('picker-movil');
         if (d.action === google.picker.Action.PICKED) ok(d.docs.map((x) => ({ id: x.id, name: x.name, mimeType: x.mimeType, sizeBytes: Number(x.sizeBytes) || 0 })));
         else if (d.action === google.picker.Action.CANCEL) ok([]);
       });
     if (APP_ID) b.setAppId(APP_ID);
     if (multiple) b.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);
+    if (movil) b.enableFeature(google.picker.Feature.NAV_HIDDEN).setSize(window.innerWidth, window.innerHeight);
     b.build().setVisible(true);
+    if (movil) document.documentElement.classList.add('picker-movil');   // CSS: lo pega a los bordes de la pantalla
   });
 }
 

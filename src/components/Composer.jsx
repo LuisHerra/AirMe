@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUp, Paperclip, Flame, EyeOff, X, Loader2, FileText, Cloud } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { ArrowUp, Paperclip, Flame, EyeOff, X, Loader2, FileText, Cloud, Image as ImageIcon, Camera, FolderOpen } from 'lucide-react';
+import { api, deviceKind } from '../lib/api.js';
 import { looksSensitive, formatBytes } from '../lib/smart.js';
 import * as drive from '../lib/drive.js';
 import { useToast } from './Toast.jsx';
@@ -90,10 +90,16 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
     }
   };
 
+  // Móvil: el clip abre una hoja con fuentes grandes (galería, cámara, archivos, Drive), como las apps nativas
+  const movil = deviceKind() === 'mobile';
+  const [hoja, setHoja] = useState(false);
+  const galeriaRef = useRef(); const camaraRef = useRef();
+  const desde = (ref) => { setHoja(false); ref.current.click(); };
+
   // «Desde Drive»: lo pequeño se baja y se manda como siempre; lo grande u otros tipos, como enlace de Drive
   const [eligiendo, setEligiendo] = useState(false);
   const desdeDrive = async () => {
-    setEligiendo(true);
+    setHoja(false); setEligiendo(true);
     try {
       const docs = await drive.elegir();
       for (const d of docs) {
@@ -113,6 +119,22 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
 
   return (
     <div className="composer-wrap">
+      <AnimatePresence>
+        {hoja && (
+          <motion.div className="sheet-backdrop sheet-abajo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setHoja(false)}>
+            <motion.div className="sheet adjuntar" role="dialog" aria-label="Adjuntar"
+              initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
+              <span className="tirador" aria-hidden="true" />
+              <button className="fuente" onClick={() => desde(galeriaRef)}><span className="fuente-ico"><ImageIcon size={22} /></span>Galería<small>Fotos de tu móvil</small></button>
+              <button className="fuente" onClick={() => desde(camaraRef)}><span className="fuente-ico"><Camera size={22} /></span>Cámara<small>Haz una foto ahora</small></button>
+              <button className="fuente" onClick={() => desde(inputRef)}><span className="fuente-ico"><FolderOpen size={22} /></span>Archivos<small>{drive.driveDisponible ? 'PDF, vídeos y lo que sea' : 'PDF e imágenes'}</small></button>
+              {drive.pickerDisponible && (
+                <button className="fuente" onClick={desdeDrive}><span className="fuente-ico drive"><Cloud size={22} /></span>Google Drive<small>De tu Drive, sin descargar</small></button>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <motion.div layout className="composer" data-tour="composer">
         <AnimatePresence initial={false}>
           {files.length > 0 && (
@@ -129,10 +151,12 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
         </AnimatePresence>
 
         <div className="composer-row">
-          <button className="icon-btn" onClick={() => inputRef.current.click()} aria-label="Adjuntar imagen o PDF" title="Imagen o PDF">
-            <Paperclip size={18} />
+          <button className="icon-btn" onClick={() => (movil ? setHoja(true) : inputRef.current.click())} aria-label="Adjuntar" title="Imagen o PDF">
+            {eligiendo ? <Loader2 className="spin" size={18} /> : <Paperclip size={18} />}
           </button>
-          {drive.pickerDisponible && (
+          <input ref={galeriaRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />
+          <input ref={camaraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />
+          {drive.pickerDisponible && !movil && (
             <button className="icon-btn" onClick={desdeDrive} disabled={eligiendo} aria-label="Mandar desde Google Drive" title="Desde Google Drive">
               {eligiendo ? <Loader2 className="spin" size={18} /> : <Cloud size={18} />}
             </button>
