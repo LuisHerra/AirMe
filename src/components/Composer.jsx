@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUp, Paperclip, Flame, EyeOff, X, Loader2, FileText, Cloud, Image as ImageIcon, Camera, FolderOpen } from 'lucide-react';
+import { ArrowUp, Paperclip, Flame, EyeOff, X, Loader2, FileText, Image as ImageIcon, Camera, FolderOpen } from 'lucide-react';
 import { api, deviceKind } from '../lib/api.js';
 import { looksSensitive, formatBytes } from '../lib/smart.js';
 import * as drive from '../lib/drive.js';
+import DriveIcon from './DriveIcon.jsx';
 import { useToast } from './Toast.jsx';
 
 const TTLS = [[600, '10 min'], [3600, '1 h'], [86400, '24 h']];
@@ -129,7 +130,7 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
               <button className="fuente" onClick={() => desde(camaraRef)}><span className="fuente-ico"><Camera size={22} /></span>Cámara<small>Haz una foto ahora</small></button>
               <button className="fuente" onClick={() => desde(inputRef)}><span className="fuente-ico"><FolderOpen size={22} /></span>Archivos<small>{drive.driveDisponible ? 'PDF, vídeos y lo que sea' : 'PDF e imágenes'}</small></button>
               {drive.pickerDisponible && (
-                <button className="fuente" onClick={desdeDrive}><span className="fuente-ico drive"><Cloud size={22} /></span>Google Drive<small>De tu Drive, sin descargar</small></button>
+                <button className="fuente" onClick={desdeDrive}><span className="fuente-ico drive"><DriveIcon size={24} /></span>Google Drive<small>De tu Drive, sin descargar</small></button>
               )}
             </motion.div>
           </motion.div>
@@ -141,7 +142,7 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
             <motion.div className="chips" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
               {files.map((f, i) => (
                 <motion.span layout key={f.name + i} className={`file-chip ${f.driveDoc || viaDrive(f) ? 'via-drive' : ''}`} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                  {f.driveDoc ? <Cloud size={16} /> : f.type?.startsWith('image/') && !viaDrive(f) ? <img src={URL.createObjectURL(f)} alt="" /> : <FileText size={16} />}
+                  {f.driveDoc ? <DriveIcon size={16} /> : f.type?.startsWith('image/') && !viaDrive(f) ? <img src={URL.createObjectURL(f)} alt="" /> : <FileText size={16} />}
                   <span>{f.name}<small>{formatBytes(f.size)}{f.driveDoc || viaDrive(f) ? ' · por Drive' : ''}</small></span>
                   <button onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label="Quitar"><X size={13} /></button>
                 </motion.span>
@@ -158,7 +159,7 @@ export default function Composer({ channelId, target, onSent, dropped, clearDrop
           <input ref={camaraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />
           {drive.pickerDisponible && !movil && (
             <button className="icon-btn" onClick={desdeDrive} disabled={eligiendo} aria-label="Mandar desde Google Drive" title="Desde Google Drive">
-              {eligiendo ? <Loader2 className="spin" size={18} /> : <Cloud size={18} />}
+              {eligiendo ? <Loader2 className="spin" size={18} /> : <DriveIcon size={18} />}
             </button>
           )}
           <input ref={inputRef} type="file" accept={drive.driveDisponible ? undefined : ACCEPT} multiple hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = ''; }} />

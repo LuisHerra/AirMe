@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { Copy, Check, ExternalLink, Download, Trash2, Pin, Flame, EyeOff, Eye, FileText, Loader2, KeyRound, Terminal, Link2, X, Cloud, CloudUpload } from 'lucide-react';
+import { Copy, Check, ExternalLink, Download, Trash2, Pin, Flame, EyeOff, Eye, FileText, Loader2, KeyRound, Terminal, Link2, X } from 'lucide-react';
+import DriveIcon from './DriveIcon.jsx';
 import { api } from '../lib/api.js';
 import * as drive from '../lib/drive.js';
 import { vault } from '../lib/vault.js';
@@ -109,7 +110,7 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
   };
 
   const enlaceDrive = item.kind === 'text' ? drive.leerEnlace(text) : null;
-  const SmartIcon = enlaceDrive ? Cloud : smart && KIND_ICON[smart.type];
+  const SmartIcon = enlaceDrive ? DriveIcon : smart && KIND_ICON[smart.type];
   const label = item.kind === 'text' ? LABELS[smart?.type || 'text'] : LABELS[item.kind];
   const hasContent = item.kind === 'text' ? text != null : blob != null;
 
@@ -143,7 +144,7 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
         </button>
       ) : enlaceDrive ? (
         <div className="item-file item-drive">
-          <Cloud size={28} />
+          <DriveIcon size={28} />
           <div><strong>{enlaceDrive.nombre}</strong><span>{enlaceDrive.tam} · en Google Drive</span></div>
         </div>
       ) : item.kind === 'text' ? (
@@ -187,7 +188,7 @@ export default function ItemCard({ item, inGroup, onGone, onConsumed, onSaved })
           <span className="spacer" />
           {drive.driveDisponible && !enlaceDrive && (
             <button className="icon-btn" onClick={guardarDrive} disabled={subiendo} title="Guardar en tu Google Drive" aria-label="Guardar en Drive">
-              {subiendo ? <Loader2 className="spin" size={16} /> : <CloudUpload size={16} />}
+              {subiendo ? <Loader2 className="spin" size={16} /> : <DriveIcon size={17} />}
             </button>
           )}
           <button className="icon-btn" onClick={save} title="Guardar en este dispositivo" aria-label="Guardar"><Pin size={16} /></button>
